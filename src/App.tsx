@@ -27,6 +27,9 @@ import { MisionTiposManager } from './pages/MisionTiposManager';
 import { CalificacionConfigManager } from './pages/CalificacionConfigManager';
 import { ChoferesDashboard } from './pages/Dashboards/ChoferesDashboard';
 import { OperacionesDashboard } from './pages/Dashboards/Operaciones/OperacionesDashboard';
+import { ManualCompletoPage } from './pages/Manual/ManualCompletoPage';
+import { HelpProvider } from './contexts/HelpContext';
+import { HelpDrawer } from './components/Help/HelpDrawer';
 
 const PublicInspectPage = lazy(() => import('./pages/PublicInspect/PublicInspectPage'));
 const PublicValidarPagoPage = lazy(() => import('./pages/PublicValidarPago/PublicValidarPagoPage'));
@@ -36,8 +39,11 @@ function App() {
     <ErrorBoundary>
       <AuthProvider>
         <Router>
-          <Routes>
-            <Route path="/login" element={<Login />} />
+          <HelpProvider>
+            <HelpDrawer />
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/manual" element={<ManualCompletoPage />} />
             <Route 
               path="/inspect/:token" 
               element={
@@ -90,6 +96,7 @@ function App() {
             <Route path="/recursos-tecnicos" element={<RecursosTecnicos />} />
           </Route>
         </Routes>
+        </HelpProvider>
       </Router>
     </AuthProvider>
     </ErrorBoundary>

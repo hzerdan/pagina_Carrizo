@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { MessageSquare, LogOut, Truck, X, LayoutDashboard, Database, ChevronDown, ChevronRight, ClipboardCheck, Wrench, BarChart3 } from 'lucide-react';
+import { MessageSquare, LogOut, Truck, X, LayoutDashboard, Database, ChevronDown, ChevronRight, ClipboardCheck, Wrench, BarChart3, HelpCircle, BookOpen } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useHelp } from '../../contexts/HelpContext';
 import { cn } from '../../lib/utils';
 
 interface SidebarProps {
@@ -12,6 +13,7 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
     const { pathname } = useLocation();
     const { signOut, user } = useAuth();
+    const { openHelp } = useHelp();
 
     const [isDashboardsOpen, setIsDashboardsOpen] = useState(pathname.startsWith('/dashboards'));
     const [isMaestrosOpen, setIsMaestrosOpen] = useState(false);
@@ -203,6 +205,36 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                             Recursos Técnicos
                         </Link>
                     )}
+
+                    {/* SECCIÓN DE AYUDA Y MANUAL */}
+                    <div className="pt-4 mt-4 border-t border-gray-100 space-y-1">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onClose();
+                                openHelp();
+                            }}
+                            className="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700 rounded-xl transition-colors"
+                        >
+                            <span className="flex items-center">
+                                <HelpCircle className="mr-3 h-5 w-5 text-brand-600" />
+                                Ayuda en Pantalla
+                            </span>
+                            <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-1.5 py-0.5 rounded border border-slate-200">
+                                F1
+                            </span>
+                        </button>
+
+                        <Link
+                            to="/manual"
+                            target="_blank"
+                            onClick={() => onClose()}
+                            className="flex items-center px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+                        >
+                            <BookOpen className="mr-3 h-5 w-5 text-slate-500" />
+                            Manual Oficial (PDF / Word)
+                        </Link>
+                    </div>
                 </nav>
 
                 {/* Logout area */}
