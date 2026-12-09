@@ -69,9 +69,9 @@ export const HelpProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (mappedId && HELP_REGISTRY[mappedId]) {
       return HELP_REGISTRY[mappedId];
     }
-    // Fallback: buscar por coincidencia de prefijo
+    // Fallback: buscar por coincidencia de prefijo (excluyendo la raíz '/')
     for (const [route, id] of Object.entries(ROUTE_TO_HELP_MAP)) {
-      if (path.startsWith(route) && HELP_REGISTRY[id]) {
+      if (route !== '/' && path.startsWith(route) && HELP_REGISTRY[id]) {
         return HELP_REGISTRY[id];
       }
     }
