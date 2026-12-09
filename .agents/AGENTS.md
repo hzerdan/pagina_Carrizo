@@ -61,6 +61,11 @@ No repetir valores descartados empíricamente para el intervalo de reconexión I
 * **No usar Python** si la tarea puede resolverse con herramientas nativas de lectura, edición o consultas MCP de solo lectura.
 * El uso de scripts de Python queda restringido de forma exclusiva a situaciones excepcionales de **reducción masiva de datos**: cuando sea estrictamente indispensable procesar o agregar volcados JSON o logs de varios megabytes en disco para no saturar el contexto de la conversación. En esos casos puntuales, el script procesará la información e imprimirá únicamente el resumen final.
 
+## ⚠️ Mantenimiento del Manual Operativo y Ayuda Contextual (`F1`)
+
+* Cada vez que se agregue una nueva pantalla en `src/pages/` o se modifiquen botones, filtros, switches, modales o flujos visibles al usuario (incluyendo el workflow de correos `AhrNjrNaOq9wvZ54`), al finalizar el cambio el agente debe **recordar y preguntar al usuario** si desea actualizar el manual y la ayuda `F1` siguiendo la skill `actualizar-manual-arquimedes` (`.agents/skills/actualizar-manual-arquimedes/SKILL.md`).
+* **Regla estricta**: Nunca documentar una pantalla por suposición; leer siempre el código `.tsx` real y verificar catálogos/workflows antes de actualizar `src/docs/helpRegistry.ts`.
+
 
 
 
