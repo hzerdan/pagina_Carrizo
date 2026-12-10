@@ -175,7 +175,7 @@ export const HELP_REGISTRY: Record<string, HelpSection> = {
       {
         name: 'Botón "+ Cargar Remito Largo"',
         type: 'button',
-        description: 'Abre el asistente de 3 pasos "Emisión de Remito Largo (Despacho desde Estación Intermedia)": 1) Carga de PDF/TXT o texto pegado con extracción inteligente ("Extraer Datos con Inteligencia"), 2) Datos de cliente, chofer, patentes, artículo de salida y cálculo de peso (BigBag 1000kg / Bolsa 50kg / 25kg), y 3) Selección de estación intermedia y deducción exacta de lotes ("Auto-asignar FIFO" o manual) antes de "Emitir Remito Largo & Descontar Stock".',
+        description: 'Abre el asistente de 3 pasos "Emisión de Remito Largo (Despacho desde Estación Intermedia)": 1) Carga de PDF/TXT o texto pegado con extracción inteligente ("Extraer Datos con Inteligencia"), 2) Datos de cliente, chofer (señalando "⚠️ Sin celular" si le falta teléfono y mostrando un aviso ámbar bajo "Teléfono Chofer (WhatsApp)" cuando queda vacío), patentes, artículo de salida y cálculo de peso (BigBag 1000kg / Bolsa 50kg / 25kg), y 3) Selección de estación intermedia y deducción exacta de lotes ("Auto-asignar FIFO" o manual) antes de "Emitir Remito Largo & Descontar Stock".',
         exampleOrNote: 'La suma de toneladas asignadas a los lotes debe coincidir exactamente con el peso total del remito (tolerancia 0.001 TN) y el número de remito no puede estar duplicado.'
       },
       {
@@ -253,8 +253,8 @@ export const HELP_REGISTRY: Record<string, HelpSection> = {
       {
         name: 'Sección A — Datos del Viaje (Chofer, Camión/Acoplado, Personal, Depósitos, Fechas)',
         type: 'input',
-        description: 'Selector de Chofer (incluye calificación histórica y opción "+ Nuevo Chofer..." con alta rápida y validación de DNI), autocompletado de patentes "Camión (Chasis)" (obligatorio) y "Acoplado (Opcional)", selectores de Inspector, Operador y Supervisor, Depósitos de Carga y Descarga (con "+ Crear nuevo" en caliente y auto-selección de balanza interna) y selectores "Fecha y Hora Estimada de Carga" / "Probable de Entrega".',
-        exampleOrNote: 'Al asignar un Inspector por primera vez, el sistema pregunta si desea desasignar automáticamente las tareas generales del chofer.'
+        description: 'Selector de Chofer (muestra calificación histórica, señala con "⚠️ Sin celular" a los choferes sin teléfono y ofrece "+ Nuevo Chofer..." con alta rápida y validación de DNI), autocompletado de patentes "Camión (Chasis)" (obligatorio) y "Acoplado (Opcional)", selectores de Inspector, Operador y Supervisor, Depósitos de Carga y Descarga (con "+ Crear nuevo" en caliente y auto-selección de balanza interna) y selectores "Fecha y Hora Estimada de Carga" / "Probable de Entrega".',
+        exampleOrNote: 'Si elige un chofer sin celular cargado, aparece un aviso ámbar con campo en línea y botón "Guardar celular" para cargarlo al instante (antepone "549" automáticamente). Además, al asignar un Inspector por primera vez, el sistema pregunta si desea desasignar automáticamente las tareas generales del chofer.'
       },
       {
         name: 'Switches "Reembolse", "Flete Corto" / "Remito Troncal" y Control de Documentación (Estado 4)',
@@ -284,18 +284,19 @@ export const HELP_REGISTRY: Record<string, HelpSection> = {
       {
         name: 'Barra Inferior ("Cancelar" y "Guardar y Confirmar Datos")',
         type: 'button',
-        description: 'Guarda todos los datos logísticos, crea en caliente el chofer/camión/balanza nuevos si fueron cargados y confirma la configuración del remito. Se deshabilita si el remito está finalizado o bloqueado por Pago Anticipado.',
+        description: 'Guarda todos los datos logísticos, crea en caliente el chofer/camión/balanza nuevos si fueron cargados y confirma la configuración del remito. Si el chofer seleccionado no tiene celular: guarda automáticamente el número si fue tipeado en el campo rápido del aviso ámbar, o muestra una confirmación de advertencia no bloqueante antes de continuar. Se deshabilita si el remito está finalizado o bloqueado por Pago Anticipado.',
       }
     ],
     processFlow: [
       '1. Verificar si existe bloqueo por Pago Anticipado; de ser así, usar "Solicitar Validación a GF" y aguardar la aprobación de cobranza.',
-      '2. Completar "A. Datos del Viaje": chofer, patente de chasis (obligatoria), acoplado, personal, depósitos, fechas y switches de Reembolse o Flete Corto si aplica.',
+      '2. Completar "A. Datos del Viaje": chofer (cargando su celular desde el aviso ámbar si le falta), patente de chasis (obligatoria), acoplado, personal, depósitos, fechas y switches de Reembolse o Flete Corto si aplica.',
       '3. Configurar "B. Configuración de Pesaje" (Tara y Bruto) y revisar el checklist de "C. Protocolo de Control de la Misión".',
       '4. Presionar "Guardar y Confirmar Datos" en la barra inferior flotante.',
       '5. Si corresponde, configurar y enviar el "Aviso y Disclaimer de Recepción al Cliente (24hs)" y supervisar evidencias desde "Fotos / Evidencias".'
     ],
     tipsAndWarnings: [
       'Si el remito requiere Pago Anticipado y Gerencia Financiera aún no aprobó la cobranza, el botón de guardado permanecerá bloqueado ("Bloqueado por Pago Anticipado").',
+      'Si el chofer elegido no tiene celular cargado, el bot de WhatsApp no podrá iniciar el seguimiento automático hasta que se complete el número (puede cargarlo en el momento con el botón "Guardar celular" del aviso ámbar o desde Gestión de Choferes).',
       'Cambiar el "Tipo de Misión" en la sección FSM sobrescribe el protocolo de control y tareas actuales del remito previa confirmación.',
       'La patente de Camión (Chasis) es obligatoria para guardar. Si se ingresa una patente nueva, el sistema la registra automáticamente en el catálogo de camiones.'
     ]
@@ -705,6 +706,7 @@ export const HELP_REGISTRY: Record<string, HelpSection> = {
     ],
     tipsAndWarnings: [
       'El teléfono se normaliza automáticamente al formato internacional argentino (549...) al guardar; no existe un campo separado para WhatsApp.',
+      'Al cargar o actualizar el teléfono de un chofer que ya tiene un remito activo asignado, el sistema crea o sincroniza automáticamente su conversación de WhatsApp para habilitar de inmediato el seguimiento del bot.',
       'Precaución: el botón "Eliminar Chofer" realiza una eliminación física definitiva (DELETE) que no se puede deshacer.'
     ]
   },

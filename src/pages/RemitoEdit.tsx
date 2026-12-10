@@ -220,6 +220,9 @@ export function RemitoEdit() {
   const [nombreChoferNuevo, setNombreChoferNuevo] = useState('');
   const [dniChoferNuevo, setDniChoferNuevo] = useState('');
   const [celularChoferNuevo, setCelularChoferNuevo] = useState('');
+  const [celularChoferFaltante, setCelularChoferFaltante] = useState('');
+  const [savingCelularChofer, setSavingCelularChofer] = useState(false);
+  const [celularGuardadoOk, setCelularGuardadoOk] = useState(false);
 
   const [searchCamion, setSearchCamion] = useState('');
   const [showCamionList, setShowCamionList] = useState(false);
@@ -1135,11 +1138,79 @@ export function RemitoEdit() {
     }
   };
 
+  const selectedChofer = useMemo(() => {
+    if (!remito.chofer_id || remito.chofer_id === 0) return null;
+    return catalogs.choferes.find((c: any) => c.id === remito.chofer_id) || null;
+  }, [remito.chofer_id, catalogs.choferes]);
+
+  const selectedChoferSinCelular = useMemo(() => {
+    if (!selectedChofer) return false;
+    return !String(selectedChofer.telefono || '').replace(/\D/g, '');
+  }, [selectedChofer]);
+
+  const normalizePhoneAr = (phone: string) => {
+    const clean = phone.replace(/\D/g, '');
+    if (!clean) return '';
+    if (clean.startsWith('549')) return clean;
+    return '549' + clean;
+  };
+
+  const handleGuardarCelularChoferExistente = async (rawPhone?: string): Promise<boolean> => {
+    if (!selectedChofer) return false;
+    const digits = (rawPhone ?? celularChoferFaltante).replace(/\D/g, '');
+    if (digits.length < 8) {
+      alert('Ingresá un número de celular válido (al menos 8 dígitos, ej: 3816554433).');
+      return false;
+    }
+    const normalized = normalizePhoneAr(digits);
+    setSavingCelularChofer(true);
+    try {
+      const { error } = await supabase
+        .from('choferes')
+        .update({ telefono: normalized })
+        .eq('id', selectedChofer.id);
+      if (error) throw error;
+
+      setCatalogs(prev => ({
+        ...prev,
+        choferes: prev.choferes.map((c: any) =>
+          c.id === selectedChofer.id ? { ...c, telefono: normalized } : c
+        )
+      }));
+      setCelularChoferFaltante('');
+      setCelularGuardadoOk(true);
+      setTimeout(() => setCelularGuardadoOk(false), 4000);
+      return true;
+    } catch (err: any) {
+      alert('No se pudo guardar el celular del chofer: ' + (err.message || 'Error desconocido'));
+      return false;
+    } finally {
+      setSavingCelularChofer(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (remito.estado === 'FINALIZADO' || remito.mision_estado === 'MISION_COMPLETADA') {
       alert("Este remito se encuentra finalizado y no puede ser modificado.");
       return;
     }
+
+    // Advertir o guardar celular si el chofer existente seleccionado no tiene teléfono cargado
+    if (remito.chofer_id && remito.chofer_id > 0 && selectedChoferSinCelular) {
+      const typedDigits = celularChoferFaltante.replace(/\D/g, '');
+      if (typedDigits.length >= 8) {
+        const ok = await handleGuardarCelularChoferExistente(typedDigits);
+        if (!ok) return;
+      } else {
+        const continuarSinCelular = window.confirm(
+          `⚠️ Atención: El chofer seleccionado (${selectedChofer?.nombre || 'Chofer'}) no tiene celular cargado.\n\n` +
+          `El bot de WhatsApp no podrá iniciar el seguimiento automático ni enviarle recordatorios hasta que se cargue su número.\n\n` +
+          `¿Deseás guardar los datos logísticos de todas formas?`
+        );
+        if (!continuarSinCelular) return;
+      }
+    }
+
     setIsSubmitting(true);
     try {
       // Resolver chofer nuevo o existente
@@ -1989,21 +2060,69 @@ export function RemitoEdit() {
               value={remito.chofer_id === null ? '' : remito.chofer_id}
               onChange={e => {
                 const val = e.target.value;
+                setCelularChoferFaltante('');
+                setCelularGuardadoOk(false);
                 setRemito({
                   ...remito,
                   chofer_id: val === '' ? null : (val === '0' ? 0 : Number(val))
                 });
               }}
-              className="w-full p-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-all text-sm"
+              className={cn(
+                "w-full p-3 bg-white border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-all text-sm",
+                selectedChoferSinCelular ? "border-amber-400 bg-amber-50/30" : "border-gray-300"
+              )}
             >
               <option value="">Seleccionar chofer...</option>
-              {catalogs.choferes.map((c: any) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre} {c.dni ? `(DNI: ${c.dni})` : ''} {c.calificacion_promedio_estrellas ? `[⭐ ${c.calificacion_promedio_estrellas}]` : ''}
-                </option>
-              ))}
+              {catalogs.choferes.map((c: any) => {
+                const tieneTel = !!String(c.telefono || '').replace(/\D/g, '');
+                return (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre} {c.dni ? `(DNI: ${c.dni})` : ''} {!tieneTel ? '⚠️ Sin celular' : ''} {c.calificacion_promedio_estrellas ? `[⭐ ${c.calificacion_promedio_estrellas}]` : ''}
+                  </option>
+                );
+              })}
               <option value="0" className="font-bold text-brand-600">+ Nuevo Chofer...</option>
             </select>
+
+            {selectedChoferSinCelular && (
+              <div className="mt-3 p-3.5 bg-amber-50 border border-amber-300 rounded-xl space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-xs text-amber-900">
+                    <p className="font-bold">Este chofer no tiene celular cargado</p>
+                    <p className="text-amber-800 mt-0.5">
+                      El bot de WhatsApp no podrá iniciar el seguimiento automático ni enviarle recordatorios hasta que se registre un número. Podés cargarlo ahora mismo aquí:
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2 pl-7">
+                  <input
+                    type="text"
+                    value={celularChoferFaltante}
+                    onChange={e => setCelularChoferFaltante(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Ej: 3816554433 (se antepone 549 automáticamente)"
+                    disabled={savingCelularChofer || remito.estado === 'FINALIZADO' || remito.mision_estado === 'MISION_COMPLETADA'}
+                    className="flex-1 px-3 py-2 text-xs font-mono bg-white border border-amber-300 rounded-lg outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleGuardarCelularChoferExistente()}
+                    disabled={savingCelularChofer || celularChoferFaltante.replace(/\D/g, '').length < 8 || remito.estado === 'FINALIZADO' || remito.mision_estado === 'MISION_COMPLETADA'}
+                    className="px-3.5 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    {savingCelularChofer ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    Guardar celular
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {celularGuardadoOk && !selectedChoferSinCelular && (
+              <div className="mt-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                Celular guardado correctamente. El seguimiento por WhatsApp ya quedó habilitado para este chofer.
+              </div>
+            )}
 
             {remito.chofer_id === 0 && (
               <div className="mt-3 p-4 bg-blue-50/50 rounded-xl border border-blue-100 space-y-3">

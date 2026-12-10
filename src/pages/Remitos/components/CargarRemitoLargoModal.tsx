@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { X, Upload, CheckCircle2, AlertCircle, RefreshCw, Truck, ArrowRight, Package, Sparkles } from 'lucide-react';
+import { X, Upload, CheckCircle2, AlertCircle, AlertTriangle, RefreshCw, Truck, ArrowRight, Package, Sparkles } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { cn } from '../../../lib/utils';
 import { extractTextFromPdf } from '../../../lib/pdfTextExtractor';
@@ -647,7 +647,9 @@ export function CargarRemitoLargoModal({ isOpen, onClose, onSuccess }: CargarRem
                   >
                     <option value="">-- Seleccionar Chofer Registrado --</option>
                     {choferesList.map(c => (
-                      <option key={c.id} value={c.id}>{c.nombre_completo} (DNI: {c.dni || 'S/D'})</option>
+                      <option key={c.id} value={c.id}>
+                        {c.nombre_completo} (DNI: {c.dni || 'S/D'}){!String(c.telefono || '').replace(/\D/g, '') ? ' • ⚠️ Sin celular' : ''}
+                      </option>
                     ))}
                   </select>
                   {choferNombre && (
@@ -666,8 +668,19 @@ export function CargarRemitoLargoModal({ isOpen, onClose, onSuccess }: CargarRem
                     value={choferTelefono}
                     onChange={(e) => setChoferTelefono(e.target.value)}
                     placeholder="Ej: 5493813395743"
-                    className="w-full p-2.5 border border-gray-200 rounded-xl text-xs font-mono text-gray-900 focus:ring-2 focus:ring-brand-500 outline-none"
+                    className={cn(
+                      "w-full p-2.5 border rounded-xl text-xs font-mono text-gray-900 focus:ring-2 focus:ring-brand-500 outline-none",
+                      (choferId || choferNombre.trim()) && !choferTelefono.replace(/\D/g, '')
+                        ? "border-amber-400 bg-amber-50/40"
+                        : "border-gray-200"
+                    )}
                   />
+                  {(choferId || choferNombre.trim()) && !choferTelefono.replace(/\D/g, '') && (
+                    <p className="mt-1 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <span>Este chofer no tiene celular cargado. El bot de WhatsApp no podrá contactarlo hasta completar el número.</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
